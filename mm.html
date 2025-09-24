@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบตัดเกรด</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            color: #1f2937;
+        }
+        .container-wrapper {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+    <div class="max-w-7xl mx-auto container-wrapper p-6 sm:p-8">
+
+        <!-- ส่วนโลโก้ -->
+        <div class="flex justify-center mb-6">
+            <img src="https://img2.pic.in.th/pic/20697e710f31b3dcc.png" alt="โลโก้ระบบตัดเกรด" class="w-24 h-24 rounded-full shadow-lg">
+        </div>
+
+        <!-- ส่วนหัวเรื่อง -->
+        <h1 class="text-3xl sm:text-4xl font-bold text-center mb-6 text-gray-800">
+            ระบบตัดเกรด
+        </h1>
+        <p class="text-center text-gray-600 mb-8">
+            คำนวณเกรดจากคะแนนเก็บและคะแนนสอบ พร้อมบันทึกข้อมูลอัตโนมัติ
+        </p>
+
+        <!-- ส่วนฟอร์มสำหรับเพิ่มนักเรียนและกำหนดน้ำหนักคะแนน -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+
+            <!-- ฟอร์มเพิ่มนักเรียน -->
+            <div class="bg-sky-100 p-6 rounded-lg border border-sky-300 shadow-lg">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">เพิ่มรายชื่อนักเรียน</h2>
+                <form id="student-form" class="space-y-4">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-gray-700">ชื่อนักเรียน:</label>
+                        <input type="text" id="name" required
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                    </div>
+                    <div>
+                        <label for="workScore" class="block text-sm font-medium text-gray-700">คะแนนเก็บ:</label>
+                        <input type="number" id="workScore" required min="0" max="100"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                    </div>
+                    <div>
+                        <label for="examScore" class="block text-sm font-medium text-gray-700">คะแนนสอบ:</label>
+                        <input type="number" id="examScore" required min="0" max="100"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                    </div>
+                    <button type="submit"
+                        class="w-full py-2 px-4 border border-transparent rounded-md shadow-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors transform hover:scale-105">
+                        เพิ่มนักเรียน
+                    </button>
+                </form>
+            </div>
+
+            <!-- ส่วนกำหนดน้ำหนักคะแนน -->
+            <div class="bg-lime-100 p-6 rounded-lg border border-lime-300 shadow-lg">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">น้ำหนักคะแนน</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="workWeight" class="block text-sm font-medium text-gray-700">
+                            คะแนนเก็บ (0-1.0):
+                        </label>
+                        <input type="number" id="workWeight" value="0.6" step="0.1" min="0" max="1.0"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 p-2 border">
+                    </div>
+                    <div>
+                        <label for="examWeight" class="block text-sm font-medium text-gray-700">
+                            คะแนนสอบ (0-1.0):
+                        </label>
+                        <input type="number" id="examWeight" value="0.4" step="0.1" min="0" max="1.0"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 p-2 border">
+                    </div>
+                    <button id="calculate-all-btn"
+                        class="w-full py-2 px-4 border border-transparent rounded-md shadow-lg text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors transform hover:scale-105">
+                        คำนวณเกรดทั้งหมด
+                    </button>
+                    <!-- เพิ่มปุ่ม Export CSV -->
+                    <button id="export-csv-btn"
+                        class="w-full py-2 px-4 border border-transparent rounded-md shadow-lg text-sm font-medium text-white bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors transform hover:scale-105 mt-2">
+                        ดาวน์โหลด CSV
+                    </button>
+                    <div id="alert-message" class="hidden text-red-500 text-center mt-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ส่วนตารางผลลัพธ์ -->
+        <div class="overflow-x-auto rounded-lg shadow-lg">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">#</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">ชื่อ</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">คะแนนเก็บ</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">คะแนนสอบ</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">คะแนนรวม</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">เกรด</th>
+                        <th scope="col" class="relative px-6 py-3">
+                            <span class="sr-only">ลบ</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="results-table-body" class="bg-white divide-y divide-gray-200">
+                    <!-- ข้อมูลนักเรียนจะถูกแสดงที่นี่ -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- JavaScript สำหรับการทำงาน -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // อ้างอิงถึงส่วนประกอบใน DOM
+            const studentForm = document.getElementById('student-form');
+            const nameInput = document.getElementById('name');
+            const workScoreInput = document.getElementById('workScore');
+            const examScoreInput = document.getElementById('examScore');
+            const workWeightInput = document.getElementById('workWeight');
+            const examWeightInput = document.getElementById('examWeight');
+            const calculateBtn = document.getElementById('calculate-all-btn');
+            const exportCsvBtn = document.getElementById('export-csv-btn'); // อ้างอิงปุ่มใหม่
+            const resultsTableBody = document.getElementById('results-table-body');
+            const alertMessage = document.getElementById('alert-message');
+
+            let students = []; // อาร์เรย์สำหรับเก็บข้อมูลนักเรียน
+            let workWeight = 0.6; // น้ำหนักคะแนนเก็บเริ่มต้น
+            let examWeight = 0.4; // น้ำหนักคะแนนสอบเริ่มต้น
+
+            // ตัวอย่างข้อมูลนักเรียน 5 คน
+            const sampleStudents = [
+                { id: 1, name: "สมชาย ใจดี", workScore: 85, examScore: 90, totalScore: 0, grade: "" },
+                { id: 2, name: "สมหญิง รักเรียน", workScore: 72, examScore: 78, totalScore: 0, grade: "" },
+                { id: 3, name: "มานะ ขยันมาก", workScore: 95, examScore: 88, totalScore: 0, grade: "" },
+                { id: 4, name: "พงษ์ศักดิ์ ตั้งใจ", workScore: 60, examScore: 65, totalScore: 0, grade: "" },
+                { id: 5, name: "สุมาลี สบายดี", workScore: 45, examScore: 50, totalScore: 0, grade: "" }
+            ];
+
+            // ฟังก์ชันสำหรับบันทึกข้อมูลนักเรียนและน้ำหนักคะแนนลงใน localStorage
+            const saveToLocalStorage = () => {
+                localStorage.setItem('students', JSON.stringify(students));
+                localStorage.setItem('workWeight', workWeight);
+                localStorage.setItem('examWeight', examWeight);
+            };
+
+            // ฟังก์ชันสำหรับดึงข้อมูลจาก localStorage
+            const loadFromLocalStorage = () => {
+                const storedStudents = localStorage.getItem('students');
+                const storedWorkWeight = localStorage.getItem('workWeight');
+                const storedExamWeight = localStorage.getItem('examWeight');
+
+                if (storedStudents) {
+                    students = JSON.parse(storedStudents);
+                } else {
+                    students = sampleStudents; // ถ้าไม่มีข้อมูล ให้ใช้ข้อมูลตัวอย่าง
+                }
+
+                if (storedWorkWeight) {
+                    workWeight = parseFloat(storedWorkWeight);
+                    workWeightInput.value = workWeight;
+                }
+                if (storedExamWeight) {
+                    examWeight = parseFloat(storedExamWeight);
+                    examWeightInput.value = examWeight;
+                }
+            };
+
+            // ฟังก์ชันสำหรับคำนวณเกรดจากคะแนนรวม
+            const getGrade = (totalScore) => {
+                if (totalScore >= 80) return "A";
+                if (totalScore >= 70) return "B";
+                if (totalScore >= 60) return "C";
+                if (totalScore >= 50) return "D";
+                return "F";
+            };
+
+            // ฟังก์ชันสำหรับคำนวณคะแนนรวม
+            const calculateTotalScore = (workScore, examScore) => {
+                return (workScore * workWeight) + (examScore * examWeight);
+            };
+
+            // ฟังก์ชันสำหรับคำนวณเกรดของนักเรียนทุกคน
+            const calculateAllGrades = () => {
+                students.forEach(student => {
+                    const totalScore = calculateTotalScore(student.workScore, student.examScore);
+                    student.totalScore = parseFloat(totalScore.toFixed(2));
+                    student.grade = getGrade(totalScore);
+                });
+                renderTable();
+                saveToLocalStorage();
+            };
+
+            // ฟังก์ชันสำหรับแสดงข้อมูลในตาราง
+            const renderTable = () => {
+                resultsTableBody.innerHTML = '';
+                students.forEach((student, index) => {
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-gray-50 transition-colors";
+                    
+                    const gradeColor = (grade) => {
+                        switch(grade) {
+                            case 'A': return 'bg-green-600 text-white font-bold';
+                            case 'B': return 'bg-blue-600 text-white font-bold';
+                            case 'C': return 'bg-yellow-400 text-gray-800 font-bold';
+                            case 'D': return 'bg-orange-500 text-white font-bold';
+                            case 'F': return 'bg-red-600 text-white font-bold';
+                            default: return 'bg-gray-200 text-gray-800 font-bold';
+                        }
+                    };
+
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${index + 1}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.name}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.workScore}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.examScore}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.totalScore}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full shadow-md ${gradeColor(student.grade)}">
+                                ${student.grade}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <button class="text-red-600 hover:text-red-900 delete-btn transform hover:scale-110 transition-transform" data-id="${student.id}">
+                                ลบ
+                            </button>
+                        </td>
+                    `;
+                    resultsTableBody.appendChild(row);
+                });
+            };
+
+            // ฟังก์ชันสำหรับแสดงข้อความแจ้งเตือน
+            const showAlert = (message) => {
+                alertMessage.textContent = message;
+                alertMessage.classList.remove('hidden');
+                setTimeout(() => {
+                    alertMessage.classList.add('hidden');
+                }, 3000);
+            };
+
+            // ฟังก์ชันสำหรับส่งออกข้อมูลเป็นไฟล์ CSV
+            const exportToCsv = () => {
+                if (students.length === 0) {
+                    showAlert("ไม่พบข้อมูลนักเรียนสำหรับส่งออก");
+                    return;
+                }
+
+                // กำหนดส่วนหัวของไฟล์ CSV
+                let csvContent = "data:text/csv;charset=utf-8,\uFEFF" + "ลำดับ,ชื่อ,คะแนนเก็บ,คะแนนสอบ,คะแนนรวม,เกรด\n";
+
+                // สร้างแถวข้อมูลจากอาร์เรย์ students
+                students.forEach((student, index) => {
+                    let row = `${index + 1},${student.name},${student.workScore},${student.examScore},${student.totalScore},${student.grade}`;
+                    csvContent += row + "\n";
+                });
+
+                // สร้างลิงก์สำหรับดาวน์โหลด
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", "grades.csv");
+                document.body.appendChild(link);
+                link.click(); // คลิกลิงก์เพื่อเริ่มดาวน์โหลด
+                document.body.removeChild(link);
+            };
+
+            // Event Listener: เมื่อฟอร์มถูกส่ง (กดเพิ่มนักเรียน)
+            studentForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const name = nameInput.value.trim();
+                const workScore = parseFloat(workScoreInput.value);
+                const examScore = parseFloat(examScoreInput.value);
+
+                // ตรวจสอบความถูกต้องของข้อมูล
+                if (!name || isNaN(workScore) || isNaN(examScore)) {
+                    showAlert("กรุณากรอกข้อมูลให้ครบถ้วน");
+                    return;
+                }
+                if (workScore < 0 || workScore > 100 || examScore < 0 || examScore > 100) {
+                    showAlert("คะแนนต้องอยู่ระหว่าง 0-100");
+                    return;
+                }
+
+                // สร้าง Object นักเรียนใหม่
+                const newStudent = {
+                    id: Date.now(), // ใช้ timestamp เป็น ID เพื่อความง่ายและไม่ซ้ำ
+                    name,
+                    workScore,
+                    examScore,
+                    totalScore: 0,
+                    grade: ""
+                };
+
+                students.push(newStudent);
+                studentForm.reset();
+                calculateAllGrades(); // คำนวณเกรดและแสดงผลทันที
+            });
+
+            // Event Listener: เมื่อกดปุ่ม "คำนวณเกรดทั้งหมด"
+            calculateBtn.addEventListener('click', () => {
+                // ตรวจสอบน้ำหนักคะแนนรวมกันต้องเท่ากับ 1.0
+                const totalWeight = workWeight + examWeight;
+                if (totalWeight.toFixed(1) !== "1.0") {
+                    showAlert("น้ำหนักคะแนนรวมกันต้องเท่ากับ 1.0");
+                    return;
+                }
+                calculateAllGrades();
+            });
+
+            // Event Listener: เมื่อมีการเปลี่ยนแปลงน้ำหนักคะแนน
+            workWeightInput.addEventListener('input', (e) => {
+                workWeight = parseFloat(e.target.value);
+            });
+            examWeightInput.addEventListener('input', (e) => {
+                examWeight = parseFloat(e.target.value);
+            });
+            
+            // Event Listener: เมื่อกดปุ่ม "ดาวน์โหลด CSV"
+            exportCsvBtn.addEventListener('click', exportToCsv);
+
+            // Event Listener: เมื่อกดปุ่ม "ลบ" ในตาราง
+            resultsTableBody.addEventListener('click', (e) => {
+                if (e.target.classList.contains('delete-btn')) {
+                    const studentId = parseInt(e.target.dataset.id);
+                    students = students.filter(student => student.id !== studentId);
+                    calculateAllGrades(); // คำนวณใหม่เพื่ออัปเดตลำดับ
+                }
+            });
+
+            // โหลดข้อมูลและแสดงผลเมื่อหน้าเว็บโหลดเสร็จ
+            loadFromLocalStorage();
+            calculateAllGrades();
+        });
+    </script>
+</body>
+</html>
